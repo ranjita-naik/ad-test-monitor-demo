@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ad Test Monitor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a performance-marketing desk report — finding first, numbers with their change, then what to do.
+   IDEA: the weekly ad-test review sheet a growth team prints for its Monday meeting.
+   PICTURE: CAC trend against the A$80 line, and a range plot of every test's plausible CAC.
+   COLOUR and TYPE: black and white plus one mint field; blue = testing, orange = scaling; Space Grotesk + Inter.
+   LAYOUT: controls bar, mint hero with finding + CAC chart, KPI row, spend + comparison, test verdicts, actions. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#ffffff,#0d0d0d);--ink:light-dark(#141414,#efefef);--ink2:light-dark(#5e5e5e,#a3a3a3);
+ --line:light-dark(#e6e6e6,#2a2a2a);--grid:light-dark(#efefef,#222);--mint:light-dark(#b8f5d0,#121a15);--mintink:light-dark(#141414,#b8f5d0);
+ --card:light-dark(#fafafa,#151515);
+ --test:light-dark(#257de0,#338ced);--scale:light-dark(#f47230,#e76624);
+ --win:light-dark(#0f7a2a,#3cc35a);--lose:light-dark(#c42b2b,#f06a6a);--inc:light-dark(#7a7a7a,#9a9a9a);--target:light-dark(#141414,#efefef)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:"Space Grotesk",Inter,sans-serif}
+h1{font-size:clamp(28px,3.6vw,44px);line-height:1.05;margin:0 0 14px;text-wrap:balance;font-weight:700}
+h2{font-size:24px;line-height:1.15;margin:0 0 6px;font-weight:700;text-wrap:balance}
+p{margin:0 0 10px}
+.band{padding:clamp(24px,3.5vw,52px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.sub{color:var(--ink2);font-size:14px}
+.bar{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;padding:14px max(5vw,16px);border-bottom:1px solid var(--line)}
+.brand{font-size:14px;color:var(--ink2)}.brand b{color:var(--ink);font-family:"Space Grotesk";font-size:16px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{font:500 14px Inter;background:transparent;color:var(--ink);border:0;padding:0 14px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg button:focus-visible,button:focus-visible,textarea:focus-visible{outline:2px solid var(--test);outline-offset:2px}
+.hero{background:var(--mint);color:var(--mintink)}
+.hgrid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,3vw,44px);align-items:stretch}
+.big{display:flex;gap:28px;flex-wrap:wrap;margin-top:18px}
+.big .num{font-size:clamp(40px,5vw,60px);line-height:1;font-weight:700;white-space:nowrap}
+.big small{display:block;font-size:14px;margin-top:6px;color:inherit;opacity:.8}
+.panel{background:var(--bg);color:var(--ink);border-radius:14px;padding:16px 16px 8px}
+.fig{position:relative;min-height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--ink2);margin:2px 0 8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.legend i.dash{height:0;border-top:2px dashed var(--target);border-radius:0;vertical-align:3px}
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.kpi{border:1px solid var(--line);border-radius:12px;padding:14px}
+.kpi .l{font-size:13px;color:var(--ink2)}.kpi .v{font-size:28px;font-weight:700;line-height:1.15;white-space:nowrap}
+.kpi .d{font-size:13px;white-space:nowrap}
+.good{color:var(--win)}.bad{color:var(--lose)}.flat{color:var(--ink2)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{font-weight:600;color:var(--ink2);text-align:right;padding:8px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:8px 8px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+td.name{white-space:normal;min-width:220px}
+.tag{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:600;white-space:nowrap}
+.tag.win{color:var(--win)}.tag.lose{color:var(--lose)}.tag.inc{color:var(--inc)}.tag.run{color:var(--test)}
+.forest{display:grid;gap:2px;margin-top:10px}
+.frow{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr) 110px;gap:12px;align-items:center;min-height:26px;font-size:13px}
+.frow .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.track{position:relative;height:22px}
+.track .tl{position:absolute;top:-2px;bottom:-2px;width:0;border-left:2px dashed var(--target);opacity:.55}
+.track .rng{position:absolute;top:9px;height:4px;border-radius:2px}
+.track .pt{position:absolute;top:5px;width:12px;height:12px;border-radius:50%;margin-left:-6px;border:2px solid var(--bg)}
+.track .arrow{position:absolute;top:3px;font-size:12px;right:-2px}
+.axis{position:relative;height:18px;font-size:12px;color:var(--ink2)}
+.axis span{position:absolute;transform:translateX(-50%)}
+.recs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.rec{border-top:3px solid var(--ink);padding-top:12px}
+.rec ul{margin:0;padding-left:18px}.rec li{margin-bottom:8px}
+.attr .row{display:grid;grid-template-columns:80px minmax(0,1fr) 64px;gap:10px;align-items:center;margin:8px 0;font-size:14px}
+.attr .bars{display:grid;gap:3px}.attr .b{height:12px;border-radius:0 4px 4px 0}
+details{border-top:1px solid var(--line);padding:14px 0}summary{cursor:pointer;font-weight:600;min-height:32px}
+textarea{width:100%;min-height:140px;font:13px/1.4 ui-monospace,Menlo,monospace;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px}
+.btn{font:600 14px Inter;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer;margin:8px 8px 0 0}
+.btn.alt{background:transparent;color:var(--ink)}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.4;padding:8px 10px;border-radius:8px;max-width:280px;opacity:0;transition:opacity .12s;z-index:9}
+.scroll{overflow-x:auto}
+.note{font-size:13px;color:var(--ink2)}
+@media(max-width:980px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.recs,.two,.hgrid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.frow{grid-template-columns:minmax(0,1fr) 84px}.frow .track{grid-column:1/-1;order:3}.kpi .v{font-size:24px}}
+@media(prefers-reduced-motion:reduce){#tip{transition:none}}
+</style>
+</head>
+<body>
+<div class="bar">
+ <div class="brand"><b>Ad test monitor</b> · Sample D2C meal-delivery brand · Target new-customer CAC A$80</div>
+ <div class="ctl">
+  <div class="seg" role="group" aria-label="Platform" id="segP"><button data-v="All" aria-pressed="true">All</button><button data-v="Meta" aria-pressed="false">Meta</button><button data-v="Google" aria-pressed="false">Google</button></div>
+  <div class="seg" role="group" aria-label="Compare" id="segC"><button data-v="month" aria-pressed="true">Month vs prior</button><button data-v="week" aria-pressed="false">Week vs prior</button></div>
+ </div>
+</div>
+
+<section class="band hero"><div class="wrap hgrid">
+ <div>
+  <h1 id="headline">Loading…</h1>
+  <p id="lede"></p>
+  <div class="big">
+   <div><span class="num" id="bigScale">–</span><small id="bigScaleL">Scaling CAC</small></div>
+   <div><span class="num" id="bigTest">–</span><small id="bigTestL">Testing CAC</small></div>
+  </div>
+ </div>
+ <div class="panel">
+  <h3 style="margin:0;font-size:17px">New-customer CAC, 4-week rolling</h3>
+  <div class="legend"><span><i style="background:var(--test)"></i>Testing</span><span><i style="background:var(--scale)"></i>Scaling</span><span><i class="dash"></i>A$80 target</span></div>
+  <p class="note" id="clipNote" style="margin:0 0 4px;min-height:1em"></p><div class="fig" id="cacFig"><svg id="cacSvg" role="img" aria-label="Rolling CAC for testing and scaling campaigns by week"></svg></div>
+ </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+ <div class="kpis" id="kpis"></div>
+ <p class="note" id="periodNote" style="margin-top:10px"></p>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap two">
+ <div>
+  <h2>Where the money went</h2>
+  <p class="sub">Weekly spend split into testing and scaling campaigns.</p>
+  <div class="legend"><span><i style="background:var(--test)"></i>Testing</span><span><i style="background:var(--scale)"></i>Scaling</span></div>
+  <div class="fig" id="spendFig"><svg id="spendSvg" role="img" aria-label="Weekly spend, testing vs scaling"></svg></div>
+ </div>
+ <div>
+  <h2>Testing vs scaling, this period vs last</h2>
+  <p class="sub" id="cmpSub"></p>
+  <div class="scroll"><table id="cmp"></table></div>
+  <p class="note">CPA uses conversions the ad platforms report. New-customer CAC and ROAS use first orders from the store backend.</p>
+ </div>
+</div></section>
+
+<section class="band" style="background:var(--card)"><div class="wrap">
+ <h2 id="verdictTitle">Test verdicts</h2>
+ <p class="sub">Each line is the 90% range of CAC that the test's results are consistent with. A test wins only when its whole range sits under A$80, and loses when the whole range sits above it. Everything else is inconclusive.</p>
+ <div class="legend" style="margin-top:10px"><span class="tag win">✓ Winner</span><span class="tag lose">✕ Loser</span><span class="tag inc">? Inconclusive</span><span class="tag run">● Still running</span><span><i class="dash"></i>A$80</span></div>
+ <div class="forest" id="forest"></div>
+ <div class="axis" id="faxis" style="margin-left:calc(min(260px,40%) + 12px);margin-right:122px"></div>
+ <details style="margin-top:18px"><summary>Test table (all metrics)</summary><div class="scroll"><table id="ttable"></table></div></details>
+</div></section>
+
+<section class="band"><div class="wrap">
+ <h2>What to do next</h2>
+ <p class="sub">Generated from the verdict rules above. Recalculates when you change platform or paste your own data.</p>
+ <div class="recs" id="recs" style="margin-top:14px"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap two">
+ <div class="attr">
+  <h2>Platform claims vs store backend</h2>
+  <p class="sub">Conversions Meta and Google claimed over the full period, against new customers the store actually recorded from those campaigns. A ratio above 1 means the platform is over-claiming.</p>
+  <div class="legend"><span><i style="background:var(--ink2)"></i>Platform-reported</span><span><i style="background:var(--ink)"></i>Backend new customers</span></div>
+  <div id="attr"></div>
+ </div>
+ <div>
+  <h2>How this is calculated</h2>
+  <p class="sub">A campaign is <b>testing</b> if its name starts with TEST, and <b>scaling</b> if it starts with SCALE. In a real account this comes from a classification table the team signs off once.</p>
+  <p class="sub">CAC ranges use the exact Poisson interval for the number of new customers: a test with A$400 spend and 3 customers has a point CAC of A$133, but a range of roughly A$52–A$490. For a test with zero customers, the rule works out to "cut once spend passes 3× target CAC (A$240)".</p>
+  <p class="sub">"Spend to decide" estimates the extra spend an inconclusive test needs before its range clears A$80, assuming its current CAC holds.</p>
+ </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+ <p class="note">All figures are synthetic, generated for demonstration. Built by Ranjita Naik.</p>
+ <details><summary>Use your own data</summary>
+  <p class="sub">Paste a CSV with one row per campaign per week and these columns: week (YYYY-MM-DD, week start), campaign, platform (Meta or Google), type (test or scale), category, spend, impressions, clicks, platform_conversions, new_customers, revenue.</p>
+  <textarea id="csv" spellcheck="false" aria-label="CSV data"></textarea>
+  <button class="btn" id="load">Load data</button><button class="btn alt" id="reset">Back to sample data</button><button class="btn alt" id="copyTpl">Copy column header</button>
+  <p class="note" id="csvMsg" role="status"></p>
+ </details>
+</div></section>
+<div id="tip" role="tooltip"></div>
+
+<script>
+{
+const SAMPLE = {"cols":["week","campaign","platform","type","category","spend","impressions","clicks","platform_conversions","new_customers","revenue"],"rows":[["2026-06-01","SCALE | Meta | Advantage+ Shopping | Broad","Meta","scale","",2600.19,147658,1571,59,44,5022.22],["2026-06-08","SCALE | Meta | Advantage+ Shopping | Broad","Meta","scale","",2653.07,175678,1903,49,43,4885.99],["2026-06-15","SCALE | Meta | Advantage+ Shopping | Broad","Meta","scale","",2697.94,162343,1261,38,33,3906.06],["2026-06-22","SCALE | Meta | Advantage+ Shopping | Broad","Meta","scale","",2577.93,152237,1847,68,44,5286.73],["2026-06-29","SCALE | Meta | Advantage+ Shopping | Broad","Meta","scale","",2490.73,132816,1503,46,36,3991.22],["2026-07-06","SCALE | Meta | Advantage+ Shopping | Broad","Meta","scale","",2895.99,171723,2058,49,43,4666.54],["2026-07-13","SCALE | Meta | Advantage+ Shopping | Broad","Meta","scale","",2785.22,147886,1816,51,35,4183.97],["2026-07-20","SCALE | Meta | Advantage+ Shopping | Broad","Meta","scale","",2972.89,182022,1913,63,53,5873.26],["2026-07-27","SCALE | Meta | Advantage+ Shopping | Broad","Meta","scale","",2697.94,158922,1679,63,46,5150.51],["2026-08-03","SCALE | Meta | Advantage+ Shopping | Broad","Meta","scale","",3030.07,210911,2334,61,45,4815.43],["2026-08-10","SCALE | Meta | Advantage+ Shopping | Broad","Meta","scale","",2853.04,163788,1902,83,50,5610.59],["2026-08-17","SCALE | Meta | Advantage+ Shopping | Broad","Meta","scale","",2810.57,160328,1561,56,41,4313.67],["2026-08-24","SCALE | Meta | Advantage+ Shopping | Broad","Meta","scale","",3102.91,245139,2915,58,44,4910.63],["2026-08-31","SCALE | Meta | Advantage+ Shopping | Broad","Meta","scale","",3022.69,181283,1792,82,50,5977.12],["2026-09-07","SCALE | Meta | Advantage+ Shopping | Broad","Meta","scale","",3080.85,162402,1758,58,45,4822.15],["2026-09-14","SCALE | Meta | Advantage+ Shopping | Broad","Meta","scale","",3458.22,221245,2081,64,45,4564.52],["2026-09-21","SCALE | Meta | Advantage+ Shopping | Broad","Meta","scale","",3322.73,196006,2192,63,41,4920.54],["2026-09-28","SCALE | Meta | Advantage+ Shopping | Broad","Meta","scale","",3120.86,177371,1924,29,25,2857.39],["2026-10-05","SCALE | Meta | Advantage+ Shopping | Broad","Meta","scale","",3145.13,221788,2815,57,40,4180.82],["2026-10-12","SCALE | Meta | Advantage+ Shopping | Broad","Meta","scale","",3461.79,192240,2232,34,28,3133.92],["2026-10-19","SCALE | Meta | Advantage+ Shopping | Broad","Meta","scale","",3495.68,256156,2061,56,47,5217.0],["2026-10-26","SCALE | Meta | Advantage+ Shopping | Broad","Meta","scale","",3168.25,232151,2711,71,44,5022.0],["2026-11-02","SCALE | Meta | Advantage+ Shopping | Broad","Meta","scale","",3470.13,164217,1581,50,35,3902.68],["2026-11-09","SCALE | Meta | Advantage+ Shopping | Broad","Meta","scale","",3453.92,210515,2651,48,40,4352.77],["2026-11-16","SCALE | Meta | Advantage+ Shopping | Broad","Meta","scale","",3751.54,219437,2105,54,48,5607.96],["2026-11-23","SCALE | Meta | Advantage+ Shopping | Broad","Meta","scale","",3626.37,207933,1984,71,49,5917.36],["2026-06-01","SCALE | Meta | CBO | Lookalike 1-3%","Meta","scale","",1749.93,94212,1113,25,23,2551.4],["2026-06-08","SCALE | Meta | CBO | Lookalike 1-3%","Meta","scale","",1955.31,110580,1176,43,27,3041.84],["2026-06-15","SCALE | Meta | CBO | Lookalike 1-3%","Meta","scale","",1874.32,113692,1237,38,23,2585.32],["2026-06-22","SCALE | Meta | CBO | Lookalike 1-3%","Meta","scale","",1836.64,124623,1389,18,18,2180.64],["2026-06-29","SCALE | Meta | CBO | Lookalike 1-3%","Meta","scale","",1865.03,118243,1268,49,32,3383.37],["2026-07-06","SCALE | Meta | CBO | Lookalike 1-3%","Meta","scale","",1962.87,135781,1334,24,21,2269.57],["2026-07-13","SCALE | Meta | CBO | Lookalike 1-3%","Meta","scale","",1956.08,97718,1213,23,20,2275.61],["2026-07-20","SCALE | Meta | CBO | Lookalike 1-3%","Meta","scale","",1940.97,114727,1275,35,32,3658.49],["2026-07-27","SCALE | Meta | CBO | Lookalike 1-3%","Meta","scale","",1767.81,125149,1499,17,23,2887.57],["2026-08-03","SCALE | Meta | CBO | Lookalike 1-3%","Meta","scale","",2053.18,133235,1287,47,32,3788.03],["2026-08-10","SCALE | Meta | CBO | Lookalike 1-3%","Meta","scale","",2185.55,136316,1526,46,37,4101.55],["2026-08-17","SCALE | Meta | CBO | Lookalike 1-3%","Meta","scale","",2104.17,110493,962,34,23,2408.55],["2026-08-24","SCALE | Meta | CBO | Lookalike 1-3%","Meta","scale","",1984.99,106472,1287,24,26,2884.63],["2026-08-31","SCALE | Meta | CBO | Lookalike 1-3%","Meta","scale","",2330.26,148617,1705,46,33,3489.3],["2026-09-07","SCALE | Meta | CBO | Lookalike 1-3%","Meta","scale","",2088.01,129984,1474,30,27,3024.57],["2026-09-14","SCALE | Meta | CBO | Lookalike 1-3%","Meta","scale","",2093.06,139475,1692,43,30,3465.78],["2026-09-21","SCALE | Meta | CBO | Lookalike 1-3%","Meta","scale","",2182.71,119728,1300,42,26,2643.39],["2026-09-28","SCALE | Meta | CBO | Lookalike 1-3%","Meta","scale","",2315.51,156519,1322,46,33,3472.36],["2026-10-05","SCALE | Meta | CBO | Lookalike 1-3%","Meta","scale","",2304.9,150127,1517,30,24,2641.88],["2026-10-12","SCALE | Meta | CBO | Lookalike 1-3%","Meta","scale","",2312.15,136517,1562,46,28,2965.99],["2026-10-19","SCALE | Meta | CBO | Lookalike 1-3%","Meta","scale","",2119.49,114419,1373,34,27,2849.73],["2026-10-26","SCALE | Meta | CBO | Lookalike 1-3%","Meta","scale","",2474.59,167190,1719,30,32,3220.39],["2026-11-02","SCALE | Meta | CBO | Lookalike 1-3%","Meta","scale","",2298.79,135726,1467,29,24,2678.64],["2026-11-09","SCALE | Meta | CBO | Lookalike 1-3%","Meta","scale","",2292.85,148064,1681,27,17,1807.31],["2026-11-16","SCALE | Meta | CBO | Lookalike 1-3%","Meta","scale","",2370.56,149274,1614,27,20,1990.97],["2026-11-23","SCALE | Meta | CBO | Lookalike 1-3%","Meta","scale","",2443.34,141168,1519,43,37,3876.68],["2026-06-01","SCALE | Google | Search | Non-brand meal delivery","Google","scale","",1521.2,31156,1555,25,22,2514.6],["2026-06-08","SCALE | Google | Search | Non-brand meal delivery","Google","scale","",1461.35,31423,1707,32,21,2470.76],["2026-06-15","SCALE | Google | Search | Non-brand meal delivery","Google","scale","",1528.38,45742,2600,29,23,2561.74],["2026-06-22","SCALE | Google | Search | Non-brand meal delivery","Google","scale","",1540.35,37811,1778,19,24,2793.3],["2026-06-29","SCALE | Google | Search | Non-brand meal delivery","Google","scale","",1639.52,30266,1605,29,21,2306.0],["2026-07-06","SCALE | Google | Search | Non-brand meal delivery","Google","scale","",1547.23,35963,1321,15,18,1717.87],["2026-07-13","SCALE | Google | Search | Non-brand meal delivery","Google","scale","",1613.85,31564,1777,23,18,2011.66],["2026-07-20","SCALE | Google | Search | Non-brand meal delivery","Google","scale","",1736.55,29296,1420,30,27,3151.41],["2026-07-27","SCALE | Google | Search | Non-brand meal delivery","Google","scale","",1772.61,45098,2078,31,30,3274.42],["2026-08-03","SCALE | Google | Search | Non-brand meal delivery","Google","scale","",1793.27,38467,2226,32,20,2129.24],["2026-08-10","SCALE | Google | Search | Non-brand meal delivery","Google","scale","",1717.48,37355,2118,37,25,2832.83],["2026-08-17","SCALE | Google | Search | Non-brand meal delivery","Google","scale","",1890.27,39977,1795,45,25,2686.24],["2026-08-24","SCALE | Google | Search | Non-brand meal delivery","Google","scale","",1737.14,35290,1954,27,25,2795.94],["2026-08-31","SCALE | Google | Search | Non-brand meal delivery","Google","scale","",1694.35,36857,1837,29,23,2560.62],["2026-09-07","SCALE | Google | Search | Non-brand meal delivery","Google","scale","",1870.64,31255,1579,32,26,3178.7],["2026-09-14","SCALE | Google | Search | Non-brand meal delivery","Google","scale","",1876.63,36129,1400,32,20,2200.38],["2026-09-21","SCALE | Google | Search | Non-brand meal delivery","Google","scale","",1769.41,38438,1479,38,27,2942.7],["2026-09-28","SCALE | Google | Search | Non-brand meal delivery","Google","scale","",1865.87,51165,2764,23,25,2708.13],["2026-10-05","SCALE | Google | Search | Non-brand meal delivery","Google","scale","",1688.39,35300,2232,20,19,2120.15],["2026-10-12","SCALE | Google | Search | Non-brand meal delivery","Google","scale","",1865.82,38446,1866,23,20,2106.35],["2026-10-19","SCALE | Google | Search | Non-brand meal delivery","Google","scale","",1896.14,35581,1840,41,27,2707.8],["2026-10-26","SCALE | Google | Search | Non-brand meal delivery","Google","scale","",1862.96,41443,2279,31,23,2289.39],["2026-11-02","SCALE | Google | Search | Non-brand meal delivery","Google","scale","",1918.42,48724,2303,54,35,3504.75],["2026-11-09","SCALE | Google | Search | Non-brand meal delivery","Google","scale","",2065.92,43623,2378,38,30,3433.78],["2026-11-16","SCALE | Google | Search | Non-brand meal delivery","Google","scale","",1828.85,38869,1940,24,18,1938.42],["2026-11-23","SCALE | Google | Search | Non-brand meal delivery","Google","scale","",2036.19,45956,2601,28,23,2460.1],["2026-06-01","SCALE | Google | PMax | Meal plans","Google","scale","",1256.47,66238,882,31,24,2621.21],["2026-06-08","SCALE | Google | PMax | Meal plans","Google","scale","",1275.09,54334,725,9,8,906.57],["2026-06-15","SCALE | Google | PMax | Meal plans","Google","scale","",1319.4,63633,1054,20,22,2399.43],["2026-06-22","SCALE | Google | PMax | Meal plans","Google","scale","",1119.76,52665,781,18,12,1472.67],["2026-06-29","SCALE | Google | PMax | Meal plans","Google","scale","",1196.7,55130,754,12,16,1876.21],["2026-07-06","SCALE | Google | PMax | Meal plans","Google","scale","",1209.5,56615,868,17,13,1576.73],["2026-07-13","SCALE | Google | PMax | Meal plans","Google","scale","",1197.84,48327,681,20,22,2182.33],["2026-07-20","SCALE | Google | PMax | Meal plans","Google","scale","",1388.75,58238,845,13,11,1140.45],["2026-07-27","SCALE | Google | PMax | Meal plans","Google","scale","",1429.82,70391,847,27,20,2325.69],["2026-08-03","SCALE | Google | PMax | Meal plans","Google","scale","",1298.94,56629,760,15,14,1661.52],["2026-08-10","SCALE | Google | PMax | Meal plans","Google","scale","",1385.55,56932,899,15,14,1710.84],["2026-08-17","SCALE | Google | PMax | Meal plans","Google","scale","",1222.43,62875,935,9,13,1536.13],["2026-08-24","SCALE | Google | PMax | Meal plans","Google","scale","",1211.59,51179,679,38,18,1846.73],["2026-08-31","SCALE | Google | PMax | Meal plans","Google","scale","",1416.13,60747,981,9,11,1221.39],["2026-09-07","SCALE | Google | PMax | Meal plans","Google","scale","",1442.33,73502,1166,14,13,1613.63],["2026-09-14","SCALE | Google | PMax | Meal plans","Google","scale","",1484.33,55611,840,27,16,1618.39],["2026-09-21","SCALE | Google | PMax | Meal plans","Google","scale","",1448.93,89749,1271,16,13,1380.59],["2026-09-28","SCALE | Google | PMax | Meal plans","Google","scale","",1627.4,84713,1324,24,19,2150.2],["2026-10-05","SCALE | Google | PMax | Meal plans","Google","scale","",1513.61,77899,1122,25,20,2144.94],["2026-10-12","SCALE | Google | PMax | Meal plans","Google","scale","",1494.96,81438,1178,29,16,1713.14],["2026-10-19","SCALE | Google | PMax | Meal plans","Google","scale","",1472.39,60503,874,22,17,1839.74],["2026-10-26","SCALE | Google | PMax | Meal plans","Google","scale","",1597.64,59320,948,35,26,2662.18],["2026-11-02","SCALE | Google | PMax | Meal plans","Google","scale","",1708.11,109145,1370,36,22,2181.6],["2026-11-09","SCALE | Google | PMax | Meal plans","Google","scale","",1586.38,78871,1149,28,17,2112.07],["2026-11-16","SCALE | Google | PMax | Meal plans","Google","scale","",1825.32,100629,1401,21,20,2187.06],["2026-11-23","SCALE | Google | PMax | Meal plans","Google","scale","",1503.15,68734,849,19,14,1557.3],["2026-06-15","TEST | Meta | Creative | UGC unboxing video","Meta","test","Creative",678.45,36577,343,15,12,1292.32],["2026-06-22","TEST | Meta | Creative | UGC unboxing video","Meta","test","Creative",779.95,50628,404,22,17,1826.25],["2026-06-29","TEST | Meta | Creative | UGC unboxing video","Meta","test","Creative",824.5,46714,495,12,14,1516.53],["2026-06-22","TEST | Meta | Creative | Macro-nutrient carousel","Meta","test","Creative",402.36,23520,209,2,2,229.25],["2026-06-29","TEST | Meta | Creative | Macro-nutrient carousel","Meta","test","Creative",497.1,31070,300,4,4,486.83],["2026-06-29","TEST | Meta | Audience | Gym-goers interest stack","Meta","test","Audience",468.71,28736,337,15,8,950.56],["2026-07-06","TEST | Meta | Audience | Gym-goers interest stack","Meta","test","Audience",683.39,40914,432,6,7,857.57],["2026-07-13","TEST | Meta | Audience | Gym-goers interest stack","Meta","test","Audience",598.06,42885,457,8,4,463.87],["2026-07-06","TEST | Meta | Offer | 30% off first box","Meta","test","Offer",762.22,45552,510,14,11,1302.13],["2026-07-13","TEST | Meta | Offer | 30% off first box","Meta","test","Offer",930.69,77645,793,10,9,1117.51],["2026-07-20","TEST | Meta | Offer | 30% off first box","Meta","test","Offer",859.37,59329,669,24,11,1282.87],["2026-07-13","TEST | Meta | Landing page | Quiz funnel","Meta","test","Landing page",468.31,26496,306,1,3,341.92],["2026-07-20","TEST | Meta | Landing page | Quiz funnel","Meta","test","Landing page",469.98,29552,376,5,4,489.17],["2026-07-13","TEST | Google | Channel | YouTube in-stream 15s","Google","test","Channel",880.25,81017,346,8,4,452.38],["2026-07-20","TEST | Google | Channel | YouTube in-stream 15s","Google","test","Channel",593.16,59303,256,1,2,221.36],["2026-07-27","TEST | Google | Channel | YouTube in-stream 15s","Google","test","Channel",670.48,55110,323,5,4,449.48],["2026-07-27","TEST | Meta | Creative | Dietitian talking head","Meta","test","Creative",371.59,25927,243,9,7,806.46],["2026-08-03","TEST | Meta | Creative | Dietitian talking head","Meta","test","Creative",423.09,26969,334,17,11,1155.35],["2026-07-27","TEST | Meta | Audience | New parents","Meta","test","Audience",371.93,23932,187,6,5,556.73],["2026-08-03","TEST | Meta | Audience | New parents","Meta","test","Audience",417.58,21253,232,6,3,313.75],["2026-08-03","TEST | Google | Keywords | High-protein meals","Google","test","Keywords",572.74,9296,549,4,7,743.78],["2026-08-10","TEST | Google | Keywords | High-protein meals","Google","test","Keywords",505.06,9979,443,9,6,688.85],["2026-08-17","TEST | Google | Keywords | High-protein meals","Google","test","Keywords",511.13,9308,489,8,6,668.4],["2026-08-10","TEST | Meta | Creative | Static price comparison","Meta","test","Creative",330.85,14758,175,0,0,0.0],["2026-08-17","TEST | Meta | Creative | Static price comparison","Meta","test","Creative",272.8,18243,172,0,0,0.0],["2026-08-17","TEST | Meta | Offer | Free dessert add-on","Meta","test","Offer",524.01,29056,387,2,3,349.77],["2026-08-24","TEST | Meta | Offer | Free dessert add-on","Meta","test","Offer",507.58,32469,350,5,4,458.11],["2026-08-24","TEST | Meta | Audience | Shift workers & nurses","Meta","test","Audience",455.34,24548,361,9,7,737.94],["2026-08-31","TEST | Meta | Audience | Shift workers & nurses","Meta","test","Audience",524.88,25950,239,7,6,654.34],["2026-09-07","TEST | Meta | Audience | Shift workers & nurses","Meta","test","Audience",591.08,32219,352,11,11,1257.44],["2026-08-24","TEST | Google | Channel | Demand Gen image ads","Google","test","Channel",675.16,28411,408,2,4,407.41],["2026-08-31","TEST | Google | Channel | Demand Gen image ads","Google","test","Channel",578.12,26407,383,5,3,295.24],["2026-08-31","TEST | Meta | Creative | Founder story reel","Meta","test","Creative",320.21,21506,204,3,3,319.53],["2026-09-07","TEST | Meta | Creative | Founder story reel","Meta","test","Creative",317.17,18056,217,2,1,108.86],["2026-09-07","TEST | Meta | Landing page | Menu-first PDP","Meta","test","Landing page",608.82,37661,424,6,6,663.79],["2026-09-14","TEST | Meta | Landing page | Menu-first PDP","Meta","test","Landing page",520.35,36117,329,9,6,595.13],["2026-09-21","TEST | Meta | Landing page | Menu-first PDP","Meta","test","Landing page",524.77,37205,393,20,9,965.69],["2026-09-14","TEST | Google | Keywords | Weight-loss meal plans","Google","test","Keywords",413.58,7666,454,1,1,112.99],["2026-09-21","TEST | Google | Keywords | Weight-loss meal plans","Google","test","Keywords",403.48,9450,478,0,0,0.0],["2026-09-21","TEST | Meta | Creative | Meme-format statics","Meta","test","Creative",194.84,11604,144,0,0,0.0],["2026-09-28","TEST | Meta | Creative | Meme-format statics","Meta","test","Creative",271.78,20526,246,1,0,0.0],["2026-09-21","TEST | Meta | Offer | Bundle 10 meals","Meta","test","Offer",650.58,39583,352,6,7,817.51],["2026-09-28","TEST | Meta | Offer | Bundle 10 meals","Meta","test","Offer",826.09,45914,415,12,11,1262.09],["2026-10-05","TEST | Meta | Offer | Bundle 10 meals","Meta","test","Offer",772.1,48624,457,13,10,1160.67],["2026-09-28","TEST | Meta | Audience | Broad 25-34 women","Meta","test","Audience",496.27,35791,462,16,10,1254.52],["2026-10-05","TEST | Meta | Audience | Broad 25-34 women","Meta","test","Audience",518.07,33783,371,7,4,462.12],["2026-10-05","TEST | Meta | Creative | Chef POV cooking","Meta","test","Creative",638.29,40723,378,9,9,1092.26],["2026-10-12","TEST | Meta | Creative | Chef POV cooking","Meta","test","Creative",630.74,42657,528,19,13,1495.27],["2026-10-19","TEST | Meta | Creative | Chef POV cooking","Meta","test","Creative",675.85,38674,474,14,8,884.16],["2026-10-12","TEST | Google | Channel | YouTube Shorts","Google","test","Channel",541.45,51120,165,0,0,0.0],["2026-10-19","TEST | Google | Channel | YouTube Shorts","Google","test","Channel",404.93,35317,155,1,0,0.0],["2026-10-19","TEST | Meta | Creative | Customer review montage","Meta","test","Creative",423.95,23419,241,13,8,888.62],["2026-10-26","TEST | Meta | Creative | Customer review montage","Meta","test","Creative",388.94,21978,242,9,5,580.82],["2026-10-26","TEST | Meta | Audience | Corporate lunch buyers","Meta","test","Audience",269.95,13036,150,0,0,0.0],["2026-11-02","TEST | Meta | Audience | Corporate lunch buyers","Meta","test","Audience",258.15,14939,183,0,0,0.0],["2026-10-26","TEST | Meta | Offer | First week half price","Meta","test","Offer",978.86,74943,790,21,19,2139.32],["2026-11-02","TEST | Meta | Offer | First week half price","Meta","test","Offer",836.27,47100,507,15,16,1940.54],["2026-11-09","TEST | Meta | Offer | First week half price","Meta","test","Offer",970.6,62645,605,20,17,1997.44],["2026-11-02","TEST | Google | Keywords | Meal prep delivery Sydney","Google","test","Keywords",419.26,8810,456,6,8,900.68],["2026-11-09","TEST | Google | Keywords | Meal prep delivery Sydney","Google","test","Keywords",355.8,8062,428,4,3,347.73],["2026-11-16","TEST | Google | Keywords | Meal prep delivery Sydney","Google","test","Keywords",377.21,7926,485,4,5,554.32],["2026-11-09","TEST | Meta | Creative | Before/after fridge","Meta","test","Creative",400.05,22395,221,1,2,233.7],["2026-11-16","TEST | Meta | Creative | Before/after fridge","Meta","test","Creative",406.22,25345,362,9,3,318.87],["2026-11-09","TEST | Meta | Audience | Runners & triathletes","Meta","test","Audience",341.07,24040,232,5,4,414.78],["2026-11-16","TEST | Meta | Audience | Runners & triathletes","Meta","test","Audience",415.5,29132,392,2,5,576.27],["2026-11-23","TEST | Meta | Audience | Runners & triathletes","Meta","test","Audience",306.22,14392,160,4,3,330.67],["2026-11-16","TEST | Meta | Landing page | Subscription toggle","Meta","test","Landing page",503.88,29538,278,8,9,1049.24],["2026-11-23","TEST | Meta | Landing page | Subscription toggle","Meta","test","Landing page",507.66,31429,374,10,4,425.47],["2026-11-23","TEST | Meta | Creative | AI-voiceover explainer","Meta","test","Creative",278.94,17372,182,3,3,368.28]]};
+const TARGET = 80;
+let DATA = [], P = 'All', C = 'month';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtA = v => isFinite(v) ? 'A$' + Math.round(v).toLocaleString('en-AU') : '–';
+const fmtA2 = v => isFinite(v) ? 'A$' + v.toFixed(2) : '–';
+const pct = v => isFinite(v) ? (v*100).toFixed(2) + '%' : '–';
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const wkLabel = w => { const d = new Date(w + 'T00:00:00'); return d.getDate() + ' ' + MON[d.getMonth()]; };
+const monLabel = m => MON[+m.slice(5,7)-1] + ' ' + m.slice(0,4);
+
+function fromSample(s){ return s.rows.map(r => Object.fromEntries(s.cols.map((c,i)=>[c,r[i]]))); }
+
+/* ---- stats: exact Poisson interval via the regularised gamma function ---- */
+function gln(x){const c=[76.18009172947146,-86.50532032941677,24.01409824083091,-1.231739572450155,0.1208650973866179e-2,-0.5395239384953e-5];let y=x,t=x+5.5;t-=(x+0.5)*Math.log(t);let s=1.000000000190015;for(const v of c)s+=v/++y;return -t+Math.log(2.5066282746310005*s/x);}
+function gammaP(a,x){if(x<=0)return 0;if(x<a+1){let ap=a,sum=1/a,del=sum;for(let n=0;n<600;n++){ap++;del*=x/ap;sum+=del;if(Math.abs(del)<Math.abs(sum)*1e-13)break;}return sum*Math.exp(-x+a*Math.log(x)-gln(a));}
+ let b=x+1-a,c=1e300,d=1/b,h=d;for(let i=1;i<600;i++){const an=-i*(i-a);b+=2;d=an*d+b;if(Math.abs(d)<1e-300)d=1e-300;c=b+an/c;if(Math.abs(c)<1e-300)c=1e-300;d=1/d;const del=d*c;h*=del;if(Math.abs(del-1)<1e-13)break;}return 1-Math.exp(-x+a*Math.log(x)-gln(a))*h;}
+function gq(a,p){let lo=0,hi=a+30*Math.sqrt(a)+30;for(let i=0;i<120;i++){const m=(lo+hi)/2;if(gammaP(a,m)<p)lo=m;else hi=m;}return (lo+hi)/2;}
+// 90% CAC range for spend s and k customers (k may be fractional in projections)
+function cacRange(s,k){const up=gq(k+1,0.95), dn=k>0?gq(k,0.05):0;return {lo:s/up, hi:dn>0?s/dn:Infinity};}
+function verdictOf(s,k){const r=cacRange(s,k);return r.hi<TARGET?'win':r.lo>TARGET?'lose':'inc';}
+function spendToDecide(s,k){ // extra spend until range clears target, assuming current CAC holds
+  if(verdictOf(s,k)!=='inc')return 0;
+  for(let m=1.05;m<=40;m*=1.05){if(verdictOf(s*m,k*m)!=='inc')return s*(m-1);}return Infinity;}
+
+function agg(rs){const a={spend:0,imp:0,clk:0,pc:0,nc:0,rev:0};for(const r of rs){a.spend+=+r.spend;a.imp+=+r.impressions;a.clk+=+r.clicks;a.pc+=+r.platform_conversions;a.nc+=+r.new_customers;a.rev+=+r.revenue;}
+ a.cpm=a.spend/a.imp*1000;a.ctr=a.clk/a.imp;a.cpc=a.spend/a.clk;a.cpa=a.spend/a.pc;a.cac=a.spend/a.nc;a.roas=a.rev/a.spend;return a;}
+
+function filtered(){return P==='All'?DATA:DATA.filter(r=>r.platform===P);}
+function periods(rows){
+  const weeks=[...new Set(rows.map(r=>r.week))].sort();
+  if(C==='week'){const cur=weeks.at(-1),prv=weeks.at(-2);return{key:r=>r.week,cur,prv,lab:x=>'w/c '+wkLabel(x)};}
+  const ms=[...new Set(weeks.map(w=>w.slice(0,7)))].sort();return{key:r=>r.week.slice(0,7),cur:ms.at(-1),prv:ms.at(-2),lab:monLabel};}
+
+function tests(rows){
+  const latest=[...new Set(DATA.map(r=>r.week))].sort().at(-1);const by={};
+  for(const r of rows.filter(r=>r.type==='test'))(by[r.campaign]??=[]).push(r);
+  return Object.entries(by).map(([name,rs])=>{const a=agg(rs);const wks=rs.map(r=>r.week).sort();const running=wks.at(-1)===latest;
+    const v=verdictOf(a.spend,a.nc);const rg=cacRange(a.spend,a.nc);
+    return {name:name.replace(/^TEST \| (Meta|Google) \| /,''),platform:rs[0].platform,cat:rs[0].category,a,start:wks[0],end:wks.at(-1),weeks:wks.length,running,v,shown:running&&v==='inc'?'run':v,rg,toDecide:spendToDecide(a.spend,a.nc)};
+  }).sort((x,y)=>(x.a.cac||1e9)-(y.a.cac||1e9));
+}
+const TAG={win:'<span class="tag win">✓ Winner</span>',lose:'<span class="tag lose">✕ Loser</span>',inc:'<span class="tag inc">? Inconclusive</span>',run:'<span class="tag run">● Running</span>'};
+const COL={win:'var(--win)',lose:'var(--lose)',inc:'var(--inc)',run:'var(--test)'};
+
+/* ---- tooltip ---- */
+const tip=$('tip');
+function showTip(html,x,y){tip.innerHTML=html;tip.style.opacity=1;const w=tip.offsetWidth,h=tip.offsetHeight;tip.style.left=Math.min(innerWidth-w-8,Math.max(8,x+14))+'px';tip.style.top=Math.max(8,y-h-12)+'px';}
+function hideTip(){tip.style.opacity=0;}
+
+/* ---- charts ---- */
+function weekly(rows){const weeks=[...new Set(rows.map(r=>r.week))].sort();
+  return weeks.map(w=>{const t=rows.filter(r=>r.week===w&&r.type==='test'),s=rows.filter(r=>r.week===w&&r.type==='scale');return{w,t:agg(t),s:agg(s)};});}
+function rolling(wk,key){return wk.map((_,i)=>{const sl=wk.slice(Math.max(0,i-3),i+1);if(sl.length<4)return null;let sp=0,nc=0;for(const x of sl){sp+=x[key].spend;nc+=x[key].nc;}return nc?sp/nc:sp>0?Infinity:null;});}
+function niceStep(range,n){const raw=range/n,mag=10**Math.floor(Math.log10(raw)),f=raw/mag;return (f<1.5?1:f<3?2:f<7?5:10)*mag;}
+const CAP=250;
+
+function drawCac(){const s=$('cacSvg'),W=s.clientWidth,H=s.clientHeight;if(!W)return;const wk=weekly(filtered());
+  const rt=rolling(wk,'t'),rs=rolling(wk,'s');const vals=[...rt,...rs,TARGET].filter(v=>v!=null).map(v=>Math.min(v,CAP));const clipped=[...rt,...rs].some(v=>v!=null&&v>CAP);
+  const narrow=W<520,ml=narrow?40:48,mr=12,mt=10,mb=26;$('clipNote').textContent=clipped?'Weeks above A$250, or with no new customers at all, run off the top. Hover for the value.':'';const lo0=Math.max(0,Math.min(...vals)*0.85),hi0=clipped?CAP:Math.max(...vals)*1.08;const st=niceStep(hi0-lo0,narrow?4:5);const ymin=Math.floor(lo0/st)*st,ymax=clipped?CAP:Math.ceil(hi0/st)*st;
+  const x=i=>ml+(W-ml-mr)*i/(wk.length-1),y=v=>mt+(H-mt-mb)*(1-(v-ymin)/(ymax-ymin));
+  const cv=v=>v==null?null:Math.min(v,ymax);let g=`<defs><clipPath id="cclip"><rect x="${ml}" y="${mt-3}" width="${W-ml-mr+6}" height="${H-mt-mb+6}"/></clipPath></defs>`;for(let v=ymin;v<=ymax+1e-9;v+=st)g+=`<line x1="${ml}" x2="${W-mr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${ml-6}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="var(--ink2)">${clipped&&v+st>ymax+1e-9?v+'+':v}</text>`;
+  const step=narrow?6:4;wk.forEach((d,i)=>{if(i%step===0)g+=`<text x="${x(i)}" y="${H-6}" text-anchor="middle" font-size="12" fill="var(--ink2)">${wkLabel(d.w)}</text>`;});
+  const path=arr=>{let p='',on=false;arr.forEach((v,i)=>{if(v==null){on=false;return;}p+=(on?'L':'M')+x(i).toFixed(1)+','+y(cv(v)).toFixed(1);on=true;});return p;};
+  g+=`<line x1="${ml}" x2="${W-mr}" y1="${y(TARGET)}" y2="${y(TARGET)}" stroke="var(--target)" stroke-width="2" stroke-dasharray="6 5" opacity=".6"/>`;
+  g+=`<g clip-path="url(#cclip)"><path d="${path(rs)}" fill="none" stroke="var(--scale)" stroke-width="2.5" stroke-linejoin="round"/><path d="${path(rt)}" fill="none" stroke="var(--test)" stroke-width="2.5" stroke-linejoin="round"/></g>`;
+  const li=wk.length-1;if(rs[li]!=null)g+=`<circle cx="${x(li)}" cy="${y(cv(rs[li]))}" r="4.5" fill="var(--scale)" stroke="var(--bg)" stroke-width="2"/>`;if(rt[li]!=null)g+=`<circle cx="${x(li)}" cy="${y(cv(rt[li]))}" r="4.5" fill="var(--test)" stroke="var(--bg)" stroke-width="2"/>`;
+  g+=`<line id="cx" y1="${mt}" y2="${H-mb}" stroke="var(--ink2)" opacity="0"/><rect x="${ml}" y="0" width="${W-ml-mr}" height="${H}" fill="transparent" id="chit"/>`;
+  s.innerHTML=g;const hit=s.querySelector('#chit'),cx=s.querySelector('#cx');
+  hit.onmousemove=e=>{const b=s.getBoundingClientRect();const i=Math.max(0,Math.min(li,Math.round((e.clientX-b.left-ml)/(W-ml-mr)*li)));cx.setAttribute('x1',x(i));cx.setAttribute('x2',x(i));cx.setAttribute('opacity',.5);
+    showTip(`<b>4 weeks to w/c ${wkLabel(wk[i].w)}</b><br>Testing: ${rt[i]==null?'–':rt[i]===Infinity?'no new customers':fmtA(rt[i])}<br>Scaling: ${rs[i]==null?'–':rs[i]===Infinity?'no new customers':fmtA(rs[i])}`,e.clientX,e.clientY);};
+  hit.onmouseleave=()=>{cx.setAttribute('opacity',0);hideTip();};}
+
+function drawSpend(){const s=$('spendSvg'),W=s.clientWidth,H=s.clientHeight;if(!W)return;const wk=weekly(filtered());
+  const narrow=W<520,ml=narrow?40:52,mr=6,mt=10,mb=26;const tot=wk.map(d=>(d.t.spend||0)+(d.s.spend||0));const sst=niceStep(Math.max(...tot)||1,narrow?3:4);const ymax=Math.ceil(Math.max(...tot)/sst)*sst||1;
+  const bw=(W-ml-mr)/wk.length,y=v=>mt+(H-mt-mb)*(1-v/ymax);let g='';
+  for(let v=0;v<=ymax+1e-9;v+=sst)g+=`<line x1="${ml}" x2="${W-mr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${ml-6}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="var(--ink2)">${v>=1000?(+(v/1000).toFixed(1))+'k':v}</text>`;
+  const step=narrow?6:4;
+  wk.forEach((d,i)=>{const x0=ml+i*bw+bw*0.15,w=bw*0.7,sv=d.s.spend||0,tv=d.t.spend||0;
+    const ys=y(sv),yt=y(sv+tv);
+    g+=`<rect x="${x0}" y="${ys}" width="${w}" height="${Math.max(0,y(0)-ys)}" fill="var(--scale)"/>`;
+    if(tv>0)g+=`<rect x="${x0}" y="${yt}" width="${w}" height="${Math.max(0,ys-yt-2)}" rx="3" fill="var(--test)"/>`;
+    g+=`<rect x="${ml+i*bw}" y="${mt}" width="${bw}" height="${H-mt-mb}" fill="transparent" data-i="${i}"/>`;
+    if(i%step===0)g+=`<text x="${x0+w/2}" y="${H-6}" text-anchor="middle" font-size="12" fill="var(--ink2)">${wkLabel(d.w)}</text>`;});
+  s.innerHTML=g;s.querySelectorAll('[data-i]').forEach(r=>{r.onmousemove=e=>{const d=wk[+r.dataset.i],t=d.t.spend||0,sc=d.s.spend||0;
+    showTip(`<b>w/c ${wkLabel(d.w)}</b><br>Testing: ${fmtA(t)} (${(t/(t+sc)*100).toFixed(0)}%)<br>Scaling: ${fmtA(sc)}`,e.clientX,e.clientY);};r.onmouseleave=hideTip;});}
+
+function delta(cur,prv,lowerBetter,isPct){if(!isFinite(cur)||!isFinite(prv)||prv===0)return '<span class="flat">–</span>';const ch=(cur-prv)/prv;const good=lowerBetter?ch<0:ch>0;const cls=Math.abs(ch)<0.02?'flat':good?'good':'bad';
+  return `<span class="${cls}">${ch>=0?'▲':'▼'} ${Math.abs(ch*100).toFixed(0)}%</span>`;}
+
+function render(){
+  const rows=filtered();const pr=periods(rows);
+  const inP=(k,t)=>rows.filter(r=>pr.key(r)===k&&(!t||r.type===t));
+  const tc=agg(inP(pr.cur,'test')),tp=agg(inP(pr.prv,'test')),sc=agg(inP(pr.cur,'scale')),sp=agg(inP(pr.prv,'scale'));
+  const T=tests(rows);const wins=T.filter(t=>t.v==='win'),loses=T.filter(t=>t.v==='lose'),zero=T.filter(t=>t.a.nc===0&&!t.running);
+  const zeroSpend=zero.reduce((a,t)=>a+t.a.spend,0);
+  // headline from the monthly view, independent of compare toggle
+  const ms=[...new Set(rows.map(r=>r.week.slice(0,7)))].sort();const sFirst=agg(rows.filter(r=>r.type==='scale'&&r.week.startsWith(ms[0]))).cac,sLast=agg(rows.filter(r=>r.type==='scale'&&r.week.startsWith(ms.at(-1)))).cac;
+  const above=sLast>TARGET;
+  $('headline').textContent=above?`Scaling CAC has drifted above A$80, and ${wins.length} of ${T.length} tests have proven they can beat it`:`Scaling holds under A$80; ${wins.length} of ${T.length} tests have proven they can beat it`;
+  $('lede').textContent=`${P==='All'?'Meta and Google':P}, ${monLabel(ms[0])} to ${monLabel(ms.at(-1))}. Scaling CAC moved from ${fmtA(sFirst)} to ${fmtA(sLast)}. Testing took ${(tc.spend/(tc.spend+sc.spend)*100).toFixed(0)}% of spend in ${pr.lab(pr.cur)}; ${fmtA(zeroSpend)} has gone to finished tests that brought in no new customers.`;
+  $('bigScale').textContent=fmtA(sc.cac);$('bigScaleL').textContent=`Scaling CAC, ${pr.lab(pr.cur)}`;
+  $('bigTest').textContent=fmtA(tc.cac);$('bigTestL').textContent=`Testing CAC, ${pr.lab(pr.cur)}`;
+  const share=tc.spend/(tc.spend+sc.spend),shareP=tp.spend/(tp.spend+sp.spend);
+  const k=[['Testing spend',fmtA(tc.spend),delta(tc.spend,tp.spend,null)],
+    ['Testing share of spend',(share*100).toFixed(0)+'%',isFinite(shareP)?`<span class="flat">${((share-shareP)*100>=0?'+':'')}${((share-shareP)*100).toFixed(1)} pts</span>`:''],
+    ['Testing new-customer CAC',fmtA(tc.cac),delta(tc.cac,tp.cac,true)],
+    ['Scaling new-customer CAC',fmtA(sc.cac),delta(sc.cac,sp.cac,true)],
+    ['Spend on tests with no customers',fmtA(zeroSpend),`<span class="flat">${zero.length} finished tests, all time</span>`]];
+  $('kpis').innerHTML=k.map(([l,v,d])=>`<div class="kpi"><div class="l">${l}</div><div class="v num">${v}</div><div class="d">${d.replace('class="flat">','class="flat">').replace(/^<span class="(good|bad|flat)">/, m=>m)}${d&&!/pts|tests/.test(d)?' <span class="flat">vs '+esc(pr.lab(pr.prv))+'</span>':''}</div></div>`).join('');
+  $('kpis').querySelectorAll('.kpi')[0].querySelector('.d').innerHTML=delta(tc.spend,tp.spend,false).replace(/good|bad/,'flat')+' <span class="flat">vs '+esc(pr.lab(pr.prv))+'</span>';
+  $('periodNote').textContent=`Comparing ${pr.lab(pr.cur)} with ${pr.lab(pr.prv)}. Months are grouped by the week each row starts in.`;
+  $('cmpSub').textContent=`${pr.lab(pr.cur)} vs ${pr.lab(pr.prv)}. ▲▼ show the change, coloured green when it helps and red when it hurts.`;
+  const mets=[['Spend','spend',fmtA,null],['CPM','cpm',fmtA2,true],['CTR','ctr',pct,false],['CPC','cpc',fmtA2,true],['CPA (platform)','cpa',fmtA2,true],['New customers','nc',v=>Math.round(v).toLocaleString('en-AU'),false],['New-customer CAC','cac',fmtA,true],['ROAS (first order)','roas',v=>isFinite(v)?v.toFixed(2)+'×':'–',false]];
+  $('cmp').innerHTML=`<thead><tr><th>Metric</th><th>Testing</th><th>Δ</th><th>Scaling</th><th>Δ</th></tr></thead><tbody>`+mets.map(([l,key,f,lb])=>`<tr><td>${l}</td><td>${f(tc[key])}</td><td>${lb===null?delta(tc[key],tp[key],false).replace(/good|bad/,'flat'):delta(tc[key],tp[key],lb)}</td><td>${f(sc[key])}</td><td>${lb===null?delta(sc[key],sp[key],false).replace(/good|bad/,'flat'):delta(sc[key],sp[key],lb)}</td></tr>`).join('')+'</tbody>';
+  // forest plot
+  const MAX=300;const pos=v=>Math.min(100,Math.max(0,v/MAX*100));
+  $('verdictTitle').textContent=`Test verdicts: ${wins.length} winners, ${loses.length} losers, ${T.filter(t=>t.shown==='inc').length} inconclusive, ${T.filter(t=>t.shown==='run').length} running`;
+  $('forest').innerHTML=T.map((t,i)=>{const c=COL[t.shown];const lo=pos(t.rg.lo),hi=pos(t.rg.hi);const pt=t.a.nc?pos(t.a.cac):null;
+    return `<div class="frow" data-t="${i}"><div class="n" title="${esc(t.name)}">${esc(t.name)}</div><div class="track"><div class="tl" style="left:${pos(TARGET)}%"></div><div class="rng" style="left:${lo}%;width:${Math.max(.5,hi-lo)}%;background:${c};opacity:.45"></div>${pt!=null?`<div class="pt" style="left:${pt}%;background:${c}"></div>`:`<div class="pt" style="left:${lo}%;background:var(--bg);border-color:${c}"></div>`}${t.rg.hi>MAX?`<span class="arrow" style="color:${c}">▶</span>`:''}</div><div>${TAG[t.shown]}</div></div>`;}).join('');
+  $('faxis').innerHTML=[0,50,80,100,150,200,250,300].map(v=>`<span style="left:${pos(v)}%;${v===80?'font-weight:600;color:var(--ink)':''}">${v===300?'A$300+':v===80?'A$80':v}</span>`).join('');
+  $('forest').querySelectorAll('.frow').forEach(r=>{r.onmousemove=e=>{const t=T[+r.dataset.t];showTip(`<b>${esc(t.name)}</b><br>${esc(t.platform)} · ${esc(t.cat)} · ${t.weeks} wk from ${wkLabel(t.start)}<br>Spend ${fmtA(t.a.spend)} · ${t.a.nc} new customers<br>CAC ${t.a.nc?fmtA(t.a.cac):'n/a'} · 90% range ${fmtA(t.rg.lo)}–${isFinite(t.rg.hi)?fmtA(t.rg.hi):'∞'}${t.shown==='inc'||t.shown==='run'?'<br>Spend to decide: '+(isFinite(t.toDecide)?'≈'+fmtA(t.toDecide)+' more':'too close to A$80 to call'):''}`,e.clientX,e.clientY);};r.onmouseleave=hideTip;});
+  $('ttable').innerHTML=`<thead><tr><th>Test</th><th>Platform</th><th>Type</th><th>Weeks</th><th>Spend</th><th>CPM</th><th>CTR</th><th>CPC</th><th>New cust.</th><th>CAC</th><th>90% range</th><th>Verdict</th><th>Spend to decide</th></tr></thead><tbody>`+T.map(t=>`<tr><td class="name">${esc(t.name)}</td><td>${esc(t.platform)}</td><td>${esc(t.cat)}</td><td>${t.weeks}</td><td>${fmtA(t.a.spend)}</td><td>${fmtA2(t.a.cpm)}</td><td>${pct(t.a.ctr)}</td><td>${fmtA2(t.a.cpc)}</td><td>${t.a.nc}</td><td>${t.a.nc?fmtA(t.a.cac):'–'}</td><td>${fmtA(t.rg.lo)}–${isFinite(t.rg.hi)?fmtA(t.rg.hi):'∞'}</td><td>${TAG[t.shown]}</td><td>${t.shown==='inc'||t.shown==='run'?(isFinite(t.toDecide)?'≈'+fmtA(t.toDecide):'Too close'):'–'}</td></tr>`).join('')+'</tbody>';
+  // recommendations
+  const incs=T.filter(t=>t.shown==='inc');const ext=incs.filter(t=>t.a.nc>0&&t.a.cac<TARGET&&t.toDecide<=1500).sort((a,b)=>a.toDecide-b.toDecide),trendLose=incs.filter(t=>!t.a.nc||t.a.cac>=TARGET*1.15),stop=incs.filter(t=>!ext.includes(t)&&!trendLose.includes(t));
+  const run=T.filter(t=>t.shown==='run');const loseSpend=loses.reduce((a,t)=>a+t.a.spend,0);
+  let need60=0;for(let s=100;s<50000;s+=50){if(verdictOf(s,s/60)==='win'){need60=s;break;}}
+  const cats={};for(const t of T.filter(t=>t.v!=='inc'||!t.running)){(cats[t.cat]??={n:0,w:0,l:0,s:0});cats[t.cat].n++;cats[t.cat].s+=t.a.spend;if(t.v==='win')cats[t.cat].w++;if(t.v==='lose')cats[t.cat].l++;}
+  const worst=Object.entries(cats).filter(([,c])=>c.w===0&&c.l>=2).map(([k])=>k);
+  const best=Object.entries(cats).sort((a,b)=>b[1].w/b[1].n-a[1].w/a[1].n)[0];
+  const li=a=>a.map(x=>`<li>${x}</li>`).join('');
+  $('recs').innerHTML=`<div class="rec"><h3>Scale</h3><ul>${wins.length?li(wins.map(t=>`<b>${esc(t.name)}</b>: CAC ${fmtA(t.a.cac)}, range ${fmtA(t.rg.lo)}–${fmtA(t.rg.hi)}. Move it into a scaling campaign and raise its budget step by step, checking that CAC stays under A$80 at each step.`)):'<li>No test has cleared the bar yet.</li>'}${above?`<li>Scaling CAC is ${fmtA(sLast)}. Shifting spend from the weakest scaling campaign to these winners is the quickest way back under A$80.</li>`:''}</ul></div>
+  <div class="rec"><h3>Cut or extend</h3><ul>${loses.length?`<li>Stop ${loses.length} losing tests (${fmtA(loseSpend)} spent). ${worst.length?`No ${worst.map(esc).join(' or ')} test has won yet; pause that type until there's a new angle.`:''}</li>`:''}${ext.length?`<li>Extend: ${ext.slice(0,4).map(t=>`<b>${esc(t.name)}</b> (≈${fmtA(t.toDecide)} more)`).join(', ')}. Each is trending under A$80 and close to a decision.</li>`:''}${trendLose.length?`<li>Don't extend ${trendLose.length} inconclusive tests trending above A$92. More spend would most likely just confirm a loss.</li>`:''}${stop.length?`<li>Close ${stop.length} inconclusive tests sitting near A$80 as no better than scaling. They would cost too much to resolve, and even a confirmed result wouldn't change much.</li>`:''}${run.length?`<li>${run.length} tests are still running; their verdicts update weekly.</li>`:''}</ul></div>
+  <div class="rec"><h3>Structure future tests</h3><ul><li>Set each test's spend before it launches. Proving a CAC of A$60 beats A$80 takes about <b>${fmtA(need60)}</b>, so a smaller budget is likely to end inconclusive.</li><li>Cut any test with no new customers once it has spent 3× target CAC (A$240).</li><li>Keep testing at roughly ${(share*100).toFixed(0)}% of spend, but run fewer tests with larger budgets.${best&&best[1].w?` ${esc(best[0])} tests have the best win rate so far (${best[1].w} of ${best[1].n}).`:''}</li></ul></div>`;
+  // attribution
+  const plats=[...new Set(DATA.map(r=>r.platform))];const at=plats.map(p=>({p,a:agg(DATA.filter(r=>r.platform===p))}));const mx=Math.max(...at.map(x=>Math.max(x.a.pc,x.a.nc)));
+  $('attr').innerHTML=at.map(x=>`<div class="row"><div>${esc(x.p)}</div><div class="bars"><div class="b" style="width:${x.a.pc/mx*100}%;background:var(--ink2)" title="Platform-reported: ${x.a.pc}"></div><div class="b" style="width:${x.a.nc/mx*100}%;background:var(--ink)" title="Backend: ${x.a.nc}"></div></div><div class="num" style="text-align:right">${(x.a.pc/x.a.nc).toFixed(2)}×</div></div>`).join('')+`<p class="note">${at.map(x=>`${esc(x.p)}: ${x.a.pc.toLocaleString('en-AU')} claimed vs ${x.a.nc.toLocaleString('en-AU')} recorded`).join(' · ')}</p>`;
+  drawCac();drawSpend();
+}
+
+function seg(id,set){const el=$(id);el.querySelectorAll('button').forEach(b=>b.onclick=()=>{el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));set(b.dataset.v);render();});}
+seg('segP',v=>P=v);seg('segC',v=>C=v);
+const COLS=SAMPLE.cols;
+$('copyTpl').onclick=async()=>{try{await navigator.clipboard.writeText(COLS.join(','));$('csvMsg').textContent='Header copied.';}catch(e){$('csvMsg').textContent='Copy blocked; the header is: '+COLS.join(',');}};
+$('load').onclick=()=>{try{const lines=$('csv').value.trim().split(/\r?\n/);const hd=lines[0].split(',').map(s=>s.trim().toLowerCase());
+  const miss=COLS.filter(c=>!hd.includes(c));if(miss.length)throw new Error('Missing columns: '+miss.join(', '));
+  const rows=lines.slice(1).filter(l=>l.trim()).map(l=>{const v=l.split(',');const o={};hd.forEach((h,i)=>o[h]=(v[i]||'').trim());o.type=o.type.toLowerCase();return o;});
+  if(!rows.length)throw new Error('No data rows.');DATA=rows;render();$('csvMsg').textContent=`Loaded ${rows.length} rows.`;}catch(e){$('csvMsg').textContent='Could not load: '+e.message;}};
+$('reset').onclick=()=>{DATA=fromSample(SAMPLE);render();$('csvMsg').textContent='Sample data restored.';};
+DATA=fromSample(SAMPLE);
+$('csv').value=[COLS.join(',')].concat(SAMPLE.rows.slice(0,3).map(r=>r.join(','))).join('\n');
+render();
+const roC=new ResizeObserver(drawCac);roC.observe($('cacSvg'));const roS=new ResizeObserver(drawSpend);roS.observe($('spendSvg'));
+}
+</script>
+</body>
+</html>
